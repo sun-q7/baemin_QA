@@ -1,0 +1,38 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  q2-bmart-stock:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: q2-bmart-stock
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: pytest --junitxml=report.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: q2-test-report
+          path: q2-bmart-stock/report.xml
+
+  q3-e2e-framework:
+    # 기기가 없는 CI 에서는 프레임워크 단위 테스트만 실행 (E2E 는 RUN_E2E=1 일 때만)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: q3-e2e-refactor
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: pytest
