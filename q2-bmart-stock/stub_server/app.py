@@ -5,10 +5,13 @@
 
 - 핸들러는 동기 함수(def)로 작성 → FastAPI 가 스레드풀에서 실행하므로 요청이 실제로 병렬 처리된다.
 - 테스트 전용 엔드포인트(/__test/*)로 데이터 준비, 락 on/off, 처리 지연을 주입할 수 있다.
+- 환경변수 STUB_FAULTS 로 '알려진 장애'를 주입할 수 있다 (문제 4: 핫픽스 TC 가 장애를 잡는지 검증용).
+    cancel_no_restore : 주문 취소 시 재고가 복구되지 않는 장애
 """
 from __future__ import annotations
 
 import itertools
+import os
 import threading
 import time
 from dataclasses import dataclass, field
@@ -17,6 +20,16 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, StrictInt
+
+KNOWN_FAULTS = {"cancel_no_restore"}
+
+
+def _faults_from_env() -> set[str]:
+    faults = {f.strip() for f in os.getenv("STUB_FAULTS", "").split(",") if f.strip()}
+    unknown = faults - KNOWN_FAULTS
+    if unknown:
+        raise ValueError(f"알 수 없는 장애 주입 값: {unknown} (가능: {KNOWN_FAULTS})")
+    return faults
 
 
 # ---------------------------------------------------------------- state
@@ -76,6 +89,7 @@ class Store:
         self.registry_lock = threading.Lock()  # products/orders dict 자체 보호
         self.lock_enabled = True
         self.processing_delay_ms = 0
+        self.faults = _faults_from_env()
 
     def reset(self) -> None:
         with self.registry_lock:
@@ -84,6 +98,7 @@ class Store:
             self.order_seq = itertools.count(1)
             self.lock_enabled = True
             self.processing_delay_ms = 0
+            self.faults = _faults_from_env()
 
     def product_lock(self, product: Product):
         return product.lock if self.lock_enabled else _NoopLock()
@@ -185,8 +200,9 @@ def cancel_order(order_id: str):
         if order.status == "CANCELED":
             return error(409, "ALREADY_CANCELED")
         order.status = "CANCELED"
-        product.quantity += order.quantity
-        product.version += 1
+        if "cancel_no_restore" not in store.faults:  # 장애 주입 시 재고 복구 누락
+            product.quantity += order.quantity
+            product.version += 1
 
     return {"orderId": order.order_id, "status": order.status}
 

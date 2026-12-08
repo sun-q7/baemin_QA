@@ -36,3 +36,17 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt
       - run: pytest
+
+  q4-hotfix-tc-generator:
+    # API 키 없이 저장된 응답(replay)과 가짜 HTTP 로 실행. 동적 검증을 위해 문제 2 의존성도 설치
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: q4-hotfix-tc-generator
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt -r ../q2-bmart-stock/requirements.txt
+      - run: pytest

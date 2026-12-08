@@ -1,0 +1,68 @@
+{
+  "_meta": {
+    "incident_id": "INC-001",
+    "source": "hand-written-example",
+    "note": "검증기가 무엇을 잡아내는지 보여주기 위해 일부러 문제를 넣은 예시입니다 (실제 모델 응답 아님). 지어낸 TC ID, 존재하지 않는 도메인, 말없는 누락, 장애를 재현하지 못하는 수정 확인 TC 를 포함합니다."
+  },
+  "result": {
+    "impact_analysis": {
+      "summary": "결제 취소 콜백 관련 장애로 취소 기능에 영향.",
+      "root_cause_hypothesis": "결제 콜백 timeout",
+      "affected_domains": [
+        {
+          "domain": "취소",
+          "confidence": "high",
+          "evidence": "증상"
+        },
+        {
+          "domain": "결제",
+          "confidence": "low",
+          "evidence": "콜백 로그"
+        }
+      ],
+      "unaffected_domains": [
+        {
+          "domain": "배달",
+          "reason": "무관"
+        },
+        {
+          "domain": "주문",
+          "reason": "주문 정상"
+        }
+      ],
+      "unknowns": []
+    },
+    "selected_tcs": [
+      {
+        "tc_id": "TC-14",
+        "category": "fix_verification",
+        "reason": "취소 API 확인",
+        "focus_point": "취소 API 응답 확인"
+      },
+      {
+        "tc_id": "TC-28",
+        "category": "fix_verification",
+        "reason": "취소 알림 확인",
+        "focus_point": "알림 노출"
+      },
+      {
+        "tc_id": "TC-34",
+        "category": "impact_regression",
+        "reason": "결제 취소 후 포인트 복구",
+        "focus_point": "포인트 복구"
+      },
+      {
+        "tc_id": "TC-33",
+        "category": "impact_regression",
+        "reason": "",
+        "focus_point": "환불"
+      }
+    ],
+    "excluded_tcs": [
+      {
+        "tc_id": "TC-29",
+        "reason": "UI 라서 제외"
+      }
+    ]
+  }
+}

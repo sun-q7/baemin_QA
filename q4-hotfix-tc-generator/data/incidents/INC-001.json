@@ -1,0 +1,34 @@
+{
+  "incident_id": "INC-001",
+  "title": "주문 취소 후 재고가 복구되지 않아 상품이 품절로 남음",
+  "_note": "가상의 장애 시나리오입니다 (과제용 샘플).",
+  "detected_at": "2026-12-05T19:42:00+09:00",
+  "severity": "SEV-2",
+  "symptoms": [
+    "저녁 피크(19~20시)에 주문 취소 후에도 해당 상품이 '품절'로 표시된다는 운영자 문의 12건",
+    "재고 대시보드에서 취소 건수 대비 재고 복구 이벤트가 약 30% 적음",
+    "주문 생성과 결제는 정상, 품절 상품의 신규 주문은 정상적으로 거절됨"
+  ],
+  "error_logs": [
+    "2026-12-05 19:38:11 WARN  PaymentCallbackListener - payment cancel callback timeout (orderId=o-88213, waited=3000ms)",
+    "2026-12-05 19:38:11 INFO  OrderCancelService - order o-88213 status -> CANCELED",
+    "2026-12-05 19:38:11 ERROR StockRestoreHandler - restore skipped: callback context missing (orderId=o-88213)"
+  ],
+  "recent_deploys": [
+    {
+      "version": "order-api v2.14.0",
+      "deployed_at": "2026-12-05T17:00:00+09:00",
+      "summary": "주문 취소 처리 리팩토링: 재고 복구 호출을 결제 취소 콜백 수신 이후로 이동"
+    }
+  ],
+  "root_cause": "v2.14.0에서 재고 복구가 결제 취소 콜백에 의존하도록 바뀌어, 콜백이 timeout 되면 주문은 CANCELED 가 되지만 재고 복구가 누락됨",
+  "hotfix": {
+    "version": "order-api v2.14.1",
+    "summary": "재고 복구를 주문 취소 트랜잭션 안으로 되돌리고, 결제 취소 콜백과 분리. 중복 복구 방지를 위해 주문 상태 체크를 추가",
+    "changed_files": [
+      "order-api/src/main/kotlin/order/cancel/OrderCancelService.kt",
+      "order-api/src/main/kotlin/stock/StockRestoreHandler.kt",
+      "order-api/src/main/kotlin/payment/PaymentCallbackListener.kt"
+    ]
+  }
+}

@@ -1,0 +1,605 @@
+{
+  "suite": "B마트 재고/주문 Full TC (샘플)",
+  "note": "문제 2 자동화 TC(TC-01~24)와 수동 UI TC(TC-25~33). smoke=true 는 어떤 장애든 항상 수행하는 필수 동선(초안).",
+  "test_cases": [
+    {
+      "id": "TC-01",
+      "title": "재고 조회 정상",
+      "domain": "재고조회",
+      "priority": "HH",
+      "execution": "auto",
+      "automated_key": "tc01",
+      "smoke": true,
+      "est_minutes": 1,
+      "preconditions": "재고 5개 상품",
+      "steps": [
+        "재고 조회 API 호출"
+      ],
+      "expected": [
+        "200, quantity=5, status=ON_SALE"
+      ]
+    },
+    {
+      "id": "TC-02",
+      "title": "존재하지 않는 상품 재고 조회",
+      "domain": "재고조회",
+      "priority": "M",
+      "execution": "auto",
+      "automated_key": "tc02",
+      "smoke": false,
+      "est_minutes": 1,
+      "preconditions": "-",
+      "steps": [
+        "없는 상품 ID로 조회"
+      ],
+      "expected": [
+        "404 PRODUCT_NOT_FOUND"
+      ]
+    },
+    {
+      "id": "TC-03",
+      "title": "장바구니 담기는 재고를 차감하지 않음",
+      "domain": "장바구니",
+      "priority": "H",
+      "execution": "auto",
+      "automated_key": "tc03",
+      "smoke": false,
+      "est_minutes": 1,
+      "preconditions": "재고 3개 상품",
+      "steps": [
+        "장바구니에 2개 담기",
+        "재고 조회"
+      ],
+      "expected": [
+        "재고 3 유지",
+        "응답에 현재 재고 노출"
+      ]
+    },
+    {
+      "id": "TC-04",
+      "title": "주문 시 주문 수량만큼 재고 차감",
+      "domain": "주문",
+      "priority": "HH",
+      "execution": "auto",
+      "automated_key": "tc04",
+      "smoke": true,
+      "est_minutes": 1,
+      "preconditions": "재고 5개 상품",
+      "steps": [
+        "2개 주문",
+        "재고 조회"
+      ],
+      "expected": [
+        "201 PAID",
+        "재고 3"
+      ]
+    },
+    {
+      "id": "TC-05",
+      "title": "재고보다 많은 수량 주문 시 전체 거절",
+      "domain": "주문",
+      "priority": "H",
+      "execution": "auto",
+      "automated_key": "tc05",
+      "smoke": false,
+      "est_minutes": 1,
+      "preconditions": "재고 2개 상품",
+      "steps": [
+        "3개 주문"
+      ],
+      "expected": [
+        "409 SOLD_OUT",
+        "재고 2 유지 (부분 차감 없음)"
+      ]
+    },
+    {
+      "id": "TC-06",
+      "title": "잘못된 주문 요청 거절 (수량 0/음수/문자열/누락)",
+      "domain": "주문",
+      "priority": "M",
+      "execution": "auto",
+      "automated_key": "tc06",
+      "smoke": false,
+      "est_minutes": 2,
+      "preconditions": "재고 5개 상품",
+      "steps": [
+        "잘못된 요청 6종 전송"
+      ],
+      "expected": [
+        "모두 400 INVALID_REQUEST",
+        "재고 5 유지"
+      ]
+    },
+    {
+      "id": "TC-07",
+      "title": "존재하지 않는 상품 주문",
+      "domain": "주문",
+      "priority": "M",
+      "execution": "auto",
+      "automated_key": "tc07",
+      "smoke": false,
+      "est_minutes": 1,
+      "preconditions": "-",
+      "steps": [
+        "없는 상품 ID로 주문"
+      ],
+      "expected": [
+        "404 PRODUCT_NOT_FOUND"
+      ]
+    },
+    {
+      "id": "TC-08",
+      "title": "마지막 재고 주문 시 품절 전환",
+      "domain": "품절",
+      "priority": "HH",
+      "execution": "auto",
+      "automated_key": "tc08",
+      "smoke": true,
+      "est_minutes": 1,
+      "preconditions": "재고 1개 상품",
+      "steps": [
+        "1개 주문",
+        "재고 조회"
+      ],
+      "expected": [
+        "재고 0",
+        "status=SOLD_OUT"
+      ]
+    },
+    {
+      "id": "TC-09",
+      "title": "품절 상품 주문 거절",
+      "domain": "품절",
+      "priority": "H",
+      "execution": "auto",
+      "automated_key": "tc09",
+      "smoke": false,
+      "est_minutes": 1,
+      "preconditions": "재고 0 상품",
+      "steps": [
+        "주문"
+      ],
+      "expected": [
+        "409 SOLD_OUT",
+        "재고 음수 안 됨"
+      ]
+    },
+    {
+      "id": "TC-10",
+      "title": "품절이 다른 고객 조회에 즉시 반영",
+      "domain": "품절",
+      "priority": "H",
+      "execution": "auto",
+      "automated_key": "tc10",
+      "smoke": false,
+      "est_minutes": 1,
+      "preconditions": "재고 1개 상품, 다른 고객 세션",
+      "steps": [
+        "고객 A 주문",
+        "고객 B 세션에서 조회"
+      ],
+      "expected": [
+        "고객 B 조회 결과 SOLD_OUT"
+      ]
+    },
+    {
+      "id": "TC-11",
+      "title": "주문 취소 시 재고 복구",
+      "domain": "취소",
+      "priority": "HH",
+      "execution": "auto",
+      "automated_key": "tc11",
+      "smoke": true,
+      "est_minutes": 1,
+      "preconditions": "재고 5개 상품, 2개 주문 완료",
+      "steps": [
+        "주문 취소",
+        "재고 조회"
+      ],
+      "expected": [
+        "200 CANCELED",
+        "재고 5로 복구"
+      ]
+    },
+    {
+      "id": "TC-12",
+      "title": "품절 상태에서 취소 시 판매중 복귀 및 즉시 구매 가능",
+      "domain": "취소",
+      "priority": "H",
+      "execution": "auto",
+      "automated_key": "tc12",
+      "smoke": false,
+      "est_minutes": 1,
+      "preconditions": "재고 1개 상품, 고객 A 주문으로 품절",
+      "steps": [
+        "고객 A 주문 취소",
+        "고객 B 주문"
+      ],
+      "expected": [
+        "ON_SALE 복귀",
+        "고객 B 주문 성공"
+      ]
+    },
+    {
+      "id": "TC-13",
+      "title": "같은 주문 2회 취소 시 재고 1회만 복구",
+      "domain": "취소",
+      "priority": "H",
+      "execution": "auto",
+      "automated_key": "tc13",
+      "smoke": false,
+      "est_minutes": 1,
+      "preconditions": "재고 3개 상품, 1개 주문 완료",
+      "steps": [
+        "주문 취소",
+        "같은 주문 다시 취소"
+      ],
+      "expected": [
+        "2번째 409 ALREADY_CANCELED",
+        "재고 3 (4가 되면 안 됨)"
+      ]
+    },
+    {
+      "id": "TC-14",
+      "title": "존재하지 않는 주문 취소",
+      "domain": "취소",
+      "priority": "M",
+      "execution": "auto",
+      "automated_key": "tc14",
+      "smoke": false,
+      "est_minutes": 1,
+      "preconditions": "-",
+      "steps": [
+        "없는 주문 ID 취소"
+      ],
+      "expected": [
+        "404 ORDER_NOT_FOUND"
+      ]
+    },
+    {
+      "id": "TC-15",
+      "title": "운영자 재고 수정 즉시 반영",
+      "domain": "운영자",
+      "priority": "H",
+      "execution": "auto",
+      "automated_key": "tc15",
+      "smoke": false,
+      "est_minutes": 1,
+      "preconditions": "재고 5개 상품",
+      "steps": [
+        "운영자가 12로 수정",
+        "재고 조회"
+      ],
+      "expected": [
+        "재고 12"
+      ]
+    },
+    {
+      "id": "TC-16",
+      "title": "운영자가 재고 0으로 수정 시 품절 및 주문 차단",
+      "domain": "운영자",
+      "priority": "H",
+      "execution": "auto",
+      "automated_key": "tc16",
+      "smoke": false,
+      "est_minutes": 1,
+      "preconditions": "재고 5개 상품",
+      "steps": [
+        "운영자가 0으로 수정",
+        "주문"
+      ],
+      "expected": [
+        "SOLD_OUT",
+        "주문 409"
+      ]
+    },
+    {
+      "id": "TC-17",
+      "title": "품절 상품 입고 시 주문 가능",
+      "domain": "운영자",
+      "priority": "M",
+      "execution": "auto",
+      "automated_key": "tc17",
+      "smoke": false,
+      "est_minutes": 1,
+      "preconditions": "재고 0 상품",
+      "steps": [
+        "운영자가 2로 수정",
+        "주문"
+      ],
+      "expected": [
+        "ON_SALE",
+        "주문 성공"
+      ]
+    },
+    {
+      "id": "TC-18",
+      "title": "운영자 수정 중 주문 발생 시 충돌 감지",
+      "domain": "운영자",
+      "priority": "M",
+      "execution": "auto",
+      "automated_key": "tc18",
+      "smoke": false,
+      "est_minutes": 1,
+      "preconditions": "재고 5개 상품",
+      "steps": [
+        "운영자 화면 조회(version 확인)",
+        "주문 발생",
+        "이전 version으로 수정"
+      ],
+      "expected": [
+        "409 VERSION_CONFLICT",
+        "재고 4 유지"
+      ]
+    },
+    {
+      "id": "TC-19",
+      "title": "운영자 음수 재고 입력 거절",
+      "domain": "운영자",
+      "priority": "M",
+      "execution": "auto",
+      "automated_key": "tc19",
+      "smoke": false,
+      "est_minutes": 1,
+      "preconditions": "재고 5개 상품",
+      "steps": [
+        "-1로 수정"
+      ],
+      "expected": [
+        "400",
+        "재고 5 유지"
+      ]
+    },
+    {
+      "id": "TC-20",
+      "title": "재고 1개에 2건 동시 결제 시 1건만 성공",
+      "domain": "동시성",
+      "priority": "HH",
+      "execution": "auto",
+      "automated_key": "tc20",
+      "smoke": false,
+      "est_minutes": 1,
+      "preconditions": "재고 1개 상품",
+      "steps": [
+        "2건 동시 주문 (10회 반복)"
+      ],
+      "expected": [
+        "성공 1 / SOLD_OUT 1",
+        "재고 0"
+      ]
+    },
+    {
+      "id": "TC-21",
+      "title": "수십 ms 간격 도착 시 선착순 처리",
+      "domain": "동시성",
+      "priority": "H",
+      "execution": "auto",
+      "automated_key": "tc21",
+      "smoke": false,
+      "est_minutes": 1,
+      "preconditions": "재고 1개 상품",
+      "steps": [
+        "A 주문, 30ms 뒤 B 주문"
+      ],
+      "expected": [
+        "A 성공, B SOLD_OUT"
+      ]
+    },
+    {
+      "id": "TC-22",
+      "title": "재고 N개에 M건 동시 주문 시 정확히 N건 성공",
+      "domain": "동시성",
+      "priority": "H",
+      "execution": "auto",
+      "automated_key": "tc22",
+      "smoke": false,
+      "est_minutes": 1,
+      "preconditions": "재고 5개 상품",
+      "steps": [
+        "20건 동시 주문"
+      ],
+      "expected": [
+        "성공 5건",
+        "재고 0"
+      ]
+    },
+    {
+      "id": "TC-23",
+      "title": "주문과 취소 동시 발생 시 재고 정합성",
+      "domain": "동시성",
+      "priority": "H",
+      "execution": "auto",
+      "automated_key": "tc23",
+      "smoke": false,
+      "est_minutes": 1,
+      "preconditions": "재고 10개, 기존 주문 4건",
+      "steps": [
+        "기존 4건 취소와 신규 8건 주문을 동시 실행"
+      ],
+      "expected": [
+        "최종 재고 = 6 + 취소 4 - 신규 성공 수"
+      ]
+    },
+    {
+      "id": "TC-24",
+      "title": "락 없는 서버에서 동시성 검증이 초과 판매를 탐지",
+      "domain": "동시성",
+      "priority": "L",
+      "execution": "auto",
+      "automated_key": "tc24",
+      "smoke": false,
+      "est_minutes": 1,
+      "preconditions": "테스트 서버 락 OFF",
+      "steps": [
+        "2건 동시 주문"
+      ],
+      "expected": [
+        "검증 로직이 실패를 보고"
+      ]
+    },
+    {
+      "id": "TC-25",
+      "title": "[UI] 결제 완료 시 주문 완료 화면 표시",
+      "domain": "주문",
+      "priority": "HH",
+      "execution": "manual",
+      "automated_key": null,
+      "smoke": true,
+      "est_minutes": 4,
+      "preconditions": "테스트 계정 로그인, 재고 있는 상품",
+      "steps": [
+        "상품 주문",
+        "결제"
+      ],
+      "expected": [
+        "주문 완료 화면",
+        "주문번호 노출"
+      ]
+    },
+    {
+      "id": "TC-26",
+      "title": "[UI] 품절 시 '품절' 배지 표시 및 주문 버튼 비활성",
+      "domain": "품절",
+      "priority": "H",
+      "execution": "manual",
+      "automated_key": null,
+      "smoke": false,
+      "est_minutes": 3,
+      "preconditions": "재고 1개 상품",
+      "steps": [
+        "다른 계정으로 마지막 1개 주문",
+        "상품 상세 진입"
+      ],
+      "expected": [
+        "'품절' 배지 노출",
+        "주문 버튼 비활성"
+      ]
+    },
+    {
+      "id": "TC-27",
+      "title": "[UI] 다른 탭에서 조회 중인 고객 화면에 품절 즉시 반영",
+      "domain": "품절",
+      "priority": "H",
+      "execution": "manual",
+      "automated_key": null,
+      "smoke": false,
+      "est_minutes": 4,
+      "preconditions": "재고 1개 상품, 기기 2대",
+      "steps": [
+        "기기 1에서 상품 상세 열어두기",
+        "기기 2에서 주문"
+      ],
+      "expected": [
+        "기기 1 화면이 새로고침 없이 품절로 전환"
+      ]
+    },
+    {
+      "id": "TC-28",
+      "title": "[UI] 주문 취소 완료 알림 표시",
+      "domain": "취소",
+      "priority": "H",
+      "execution": "manual",
+      "automated_key": null,
+      "smoke": false,
+      "est_minutes": 3,
+      "preconditions": "주문 완료 상태",
+      "steps": [
+        "주문 내역에서 취소"
+      ],
+      "expected": [
+        "취소 완료 알림 노출"
+      ]
+    },
+    {
+      "id": "TC-29",
+      "title": "[UI] 취소로 재고 복구 시 품절 배지 해제 및 주문 버튼 활성화",
+      "domain": "취소",
+      "priority": "H",
+      "execution": "manual",
+      "automated_key": null,
+      "smoke": false,
+      "est_minutes": 4,
+      "preconditions": "품절 상품 1건 주문 완료",
+      "steps": [
+        "주문 취소",
+        "상품 상세 재진입"
+      ],
+      "expected": [
+        "'품절' 배지 해제",
+        "주문 버튼 활성"
+      ]
+    },
+    {
+      "id": "TC-30",
+      "title": "[UI] 장바구니 화면에 현재 재고 수량 노출",
+      "domain": "장바구니",
+      "priority": "M",
+      "execution": "manual",
+      "automated_key": null,
+      "smoke": false,
+      "est_minutes": 3,
+      "preconditions": "재고 3개 상품",
+      "steps": [
+        "장바구니 담기",
+        "장바구니 화면 진입"
+      ],
+      "expected": [
+        "재고 수량 노출"
+      ]
+    },
+    {
+      "id": "TC-31",
+      "title": "[운영자 UI] 재고 수정 후 고객 화면 실시간 업데이트",
+      "domain": "운영자",
+      "priority": "H",
+      "execution": "manual",
+      "automated_key": null,
+      "smoke": false,
+      "est_minutes": 5,
+      "preconditions": "운영자 계정, 고객 기기",
+      "steps": [
+        "고객 상품 상세 열어두기",
+        "운영자 재고 수정"
+      ],
+      "expected": [
+        "고객 화면 재고 즉시 갱신"
+      ]
+    },
+    {
+      "id": "TC-32",
+      "title": "[UI] 취소된 주문의 주문 내역 상태 '취소 완료' 표시",
+      "domain": "취소",
+      "priority": "M",
+      "execution": "manual",
+      "automated_key": null,
+      "smoke": false,
+      "est_minutes": 3,
+      "preconditions": "취소된 주문",
+      "steps": [
+        "주문 내역 진입"
+      ],
+      "expected": [
+        "상태 '취소 완료'"
+      ]
+    },
+    {
+      "id": "TC-33",
+      "title": "주문 취소 시 결제 취소(환불) 요청 정상 처리",
+      "domain": "결제",
+      "priority": "H",
+      "execution": "manual",
+      "automated_key": null,
+      "smoke": false,
+      "est_minutes": 5,
+      "preconditions": "샌드박스 결제수단으로 주문 완료",
+      "steps": [
+        "주문 취소",
+        "결제 시스템 관리 화면 확인"
+      ],
+      "expected": [
+        "결제 취소 요청 1건 생성",
+        "금액 일치"
+      ]
+    }
+  ]
+}
